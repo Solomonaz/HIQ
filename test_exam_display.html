@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Exam Display</title>
+    <link rel="stylesheet" href="frontend/style.css">
+    <style>
+        body { padding: 20px; }
+        .test-button { 
+            background: #667eea; 
+            color: white; 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+            margin: 10px;
+        }
+        .test-button:hover { background: #5a67d8; }
+        .status { margin: 20px 0; padding: 10px; background: #f0f0f0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Test Exam Display System</h1>
+    
+    <div>
+        <button class="test-button" onclick="testFullFlow()">Test Complete Flow</button>
+        <button class="test-button" onclick="testUpload()">1. Test Upload PDF</button>
+        <button class="test-button" onclick="testGenerateExam()">2. Generate Exam</button>
+        <button class="test-button" onclick="showCurrentState()">Show Current State</button>
+    </div>
+    
+    <div id="status" class="status">Ready to test...</div>
+    
+    <div id="exam-display" style="margin-top: 30px;"></div>
+    
+    <script>
+        let sessionId = null;
+        let examData = null;
+        const API_BASE_URL = 'http://localhost:8000/api';
+        
+        function updateStatus(message) {
+            document.getElementById('status').innerHTML = message;
+            console.log(message);
+        }
+        
+        async function testUpload() {
+            try {
+                updateStatus('Uploading test PDF...');
+                
+                // Fetch the test PDF
+                const response = await fetch('test_content.pdf');
+                const blob = await response.blob();
+                
+                const formData = new FormData();
+                formData.append('file', blob, 'test_content.pdf');
+                
+                const uploadResponse = await fetch(`${API_BASE_URL}/upload-pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!uploadResponse.ok) {
+                    throw new Error(`Upload failed: ${uploadResponse.status}`);
+                }
+                
+                const data = await uploadResponse.json();
+                sessionId = data.session_id;
+                
+                updateStatus(`✅ Upload successful! Session ID: ${sessionId}<br>Topics: ${data.topics.join(', ')}`);
+                return data;
+            } catch (error) {
+                updateStatus(`❌ Upload error: ${error.message}`);
+                console.error(error);
+            }
+        }
+        
+        async function testGenerateExam() {
+            if (!sessionId) {
+                updateStatus('❌ Please upload PDF first!');
+                return;
+            }
+            
+            try {
+                updateStatus('Generating exam...');
+                
+                const response = await fetch(`${API_BASE_URL}/generate-exam`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        difficulty: 'medium',
+                        num_questions: 10
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(`Generate exam failed: ${error}`);
+                }
+                
+                examData = await response.json();
+                
+                updateStatus(`✅ Exam generated! ${examData.questions.length} questions, ${examData.total_points} points`);
+                
+                // Display the exam questions
+                displayExam(examData);
+                
+                return examData;
+            } catch (error) {
+                updateStatus(`❌ Generate exam error: ${error.message}`);
+                console.error(error);
+            }
+        }
+        
+        function displayExam(exam) {
+            const container = document.getElementById('exam-display');
+            
+            let html = `
+                <h2>Exam Questions (${exam.difficulty} difficulty)</h2>
+                <p>Time limit: ${exam.time_limit_minutes} minutes | Total points: ${exam.total_points}</p>
+                <hr>
+            `;
+            
+            exam.questions.forEach((q, index) => {
+                html += `
+                    <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 8px;">
+                        <h3>Question ${index + 1} (${q.points} points)</h3>
+                        <p><strong>Type:</strong> ${q.question_type} | <strong>Topic:</strong> ${q.topic}</p>
+                        <p><strong>Question:</strong> ${q.question}</p>
+                `;
+                
+                if (q.options) {
+                    html += '<ul>';
+                    q.options.forEach((opt, i) => {
+                        html += `<li>${i + 1}. ${opt}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                
+                html += '</div>';
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        async function testFullFlow() {
+            updateStatus('Starting complete test flow...');
+            
+            const uploadResult = await testUpload();
+            if (uploadResult) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                await testGenerateExam();
+            }
+        }
+        
+        function showCurrentState() {
+            updateStatus(`
+                <strong>Current State:</strong><br>
+                Session ID: ${sessionId || 'None'}<br>
+                Exam Data: ${examData ? 'Loaded' : 'None'}<br>
+                Questions: ${examData ? examData.questions.length : 0}
+            `);
+        }
+    </script>
+</body>
+</html>

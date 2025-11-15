@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive PDF-to-Exam Learning System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-graduation-cap"></i> Adaptive PDF-to-Exam Learning System</h1>
+            <p class="subtitle">Transform your PDFs into personalized learning experiences</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section id="upload-section" class="section active">
+            <div class="upload-container">
+                <h2>Upload Your PDF</h2>
+                <div class="upload-area" id="upload-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Drag and drop your PDF here or click to browse</p>
+                    <input type="file" id="file-input" accept=".pdf" hidden>
+                </div>
+                <div id="upload-status" class="status-message"></div>
+            </div>
+        </section>
+
+        <!-- PDF Info Section -->
+        <section id="pdf-info-section" class="section hidden">
+            <div class="pdf-info">
+                <h2>PDF Analysis Complete</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <i class="fas fa-file-pdf"></i>
+                        <h3>Document Summary</h3>
+                        <p id="pdf-summary"></p>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-tags"></i>
+                        <h3>Topics Identified</h3>
+                        <div id="topics-list" class="topics-container"></div>
+                    </div>
+                </div>
+                <button id="start-exam-btn" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Start Exam
+                </button>
+            </div>
+        </section>
+
+        <!-- Exam Section -->
+        <section id="exam-section" class="section hidden">
+            <div class="exam-header">
+                <div class="exam-info">
+                    <span class="difficulty-badge" id="difficulty-badge">Easy</span>
+                    <span class="timer" id="timer"><i class="fas fa-clock"></i> <span id="time-remaining">30:00</span></span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress" id="progress"></div>
+                </div>
+            </div>
+
+            <div class="exam-container">
+                <div id="questions-container"></div>
+                <div class="exam-navigation">
+                    <button id="prev-btn" class="btn btn-secondary" disabled>
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <span id="question-counter">1 / 10</span>
+                    <button id="next-btn" class="btn btn-secondary">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                <button id="submit-exam-btn" class="btn btn-primary hidden">
+                    <i class="fas fa-check-circle"></i> Submit Exam
+                </button>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="results-section" class="section hidden">
+            <div class="results-container">
+                <h2>Exam Results</h2>
+                <div class="score-circle">
+                    <div class="score-value" id="score-value">0%</div>
+                    <div class="score-label">Score</div>
+                </div>
+                
+                <div class="results-details">
+                    <div class="result-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span id="correct-count">0</span> Correct
+                    </div>
+                    <div class="result-item">
+                        <i class="fas fa-times-circle"></i>
+                        <span id="incorrect-count">0</span> Incorrect
+                    </div>
+                    <div class="result-item">
+                        <i class="fas fa-star"></i>
+                        <span id="points-earned">0</span> Points
+                    </div>
+                </div>
+
+                <div class="feedback-container">
+                    <h3>Feedback</h3>
+                    <p id="feedback-text"></p>
+                </div>
+
+                <div class="topics-feedback">
+                    <div class="topic-section">
+                        <h4><i class="fas fa-trophy"></i> Strong Topics</h4>
+                        <div id="strong-topics" class="topic-list"></div>
+                    </div>
+                    <div class="topic-section">
+                        <h4><i class="fas fa-book"></i> Topics to Review</h4>
+                        <div id="weak-topics" class="topic-list"></div>
+                    </div>
+                </div>
+
+                <div class="study-suggestions">
+                    <h3><i class="fas fa-lightbulb"></i> Study Suggestions</h3>
+                    <ul id="suggestions-list"></ul>
+                </div>
+
+                <div class="next-steps">
+                    <h3>Next Steps</h3>
+                    <p id="next-recommendation"></p>
+                    <button id="next-exam-btn" class="btn btn-primary">
+                        <i class="fas fa-arrow-right"></i> Continue Learning
+                    </button>
+                    <button id="new-pdf-btn" class="btn btn-secondary">
+                        <i class="fas fa-file-upload"></i> Upload New PDF
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Question Review Section -->
+        <section id="review-section" class="section hidden">
+            <div class="review-header">
+                <h2>Question Review</h2>
+                <button id="back-to-results-btn" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Results
+                </button>
+            </div>
+            <div id="review-container"></div>
+        </section>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="spinner"></div>
+            <p id="loading-text">Processing...</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

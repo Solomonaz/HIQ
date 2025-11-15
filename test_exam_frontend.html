@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Exam Frontend Display</title>
+    <link rel="stylesheet" href="frontend/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-graduation-cap"></i> Test Exam Display</h1>
+        </header>
+
+        <!-- PDF Info Section (simulated) -->
+        <section id="pdf-info-section" class="section active">
+            <div class="pdf-info">
+                <h2>PDF Analysis Complete</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <i class="fas fa-file-pdf"></i>
+                        <h3>Document Summary</h3>
+                        <p id="pdf-summary">Test PDF with Machine Learning content loaded</p>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-tags"></i>
+                        <h3>Topics Identified</h3>
+                        <div id="topics-list" class="topics-container">
+                            <div class="topic-tag">Machine Learning</div>
+                            <div class="topic-tag">AI</div>
+                        </div>
+                    </div>
+                </div>
+                <button id="start-exam-btn" class="btn btn-primary" onclick="startExam()">
+                    <i class="fas fa-play"></i> Start Exam
+                </button>
+            </div>
+        </section>
+
+        <!-- Exam Section -->
+        <section id="exam-section" class="section hidden">
+            <div class="exam-header">
+                <div class="exam-info">
+                    <span class="difficulty-badge" id="difficulty-badge">Easy</span>
+                    <span class="timer" id="timer"><i class="fas fa-clock"></i> <span id="time-remaining">30:00</span></span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress" id="progress" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <div class="exam-container">
+                <div id="questions-container">
+                    <div class="question">
+                        <h3>Question 1: What is Machine Learning?</h3>
+                        <ul class="options">
+                            <li class="option">A. A subset of AI</li>
+                            <li class="option">B. A programming language</li>
+                            <li class="option">C. A database</li>
+                            <li class="option">D. A web framework</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="exam-navigation">
+                    <button id="prev-btn" class="btn btn-secondary" disabled>
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <span id="question-counter">1 / 10</span>
+                    <button id="next-btn" class="btn btn-secondary">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="spinner"></div>
+            <p id="loading-text">Processing...</p>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = 'test-session-id';
+        const API_BASE_URL = 'http://localhost:8000/api';
+
+        function showSection(sectionId) {
+            console.log('Showing section:', sectionId);
+            
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                console.log('Hiding section:', section.id);
+                section.classList.remove('active');
+                section.classList.add('hidden');
+            });
+            
+            // Show the requested section
+            const targetSection = document.getElementById(sectionId);
+            console.log('Target section:', targetSection);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('active');
+                console.log('Section classes after update:', targetSection.className);
+            }
+        }
+
+        async function startExam() {
+            console.log('Start Exam button clicked!');
+            
+            // First, let's test if we have a session
+            try {
+                // Upload the PDF first to get a session
+                console.log('Uploading PDF to get session...');
+                const pdfResponse = await fetch('test_content.pdf');
+                const pdfBlob = await pdfResponse.blob();
+                const formData = new FormData();
+                formData.append('file', pdfBlob, 'test_content.pdf');
+                
+                const uploadResponse = await fetch(`${API_BASE_URL}/upload-pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (uploadResponse.ok) {
+                    const uploadData = await uploadResponse.json();
+                    sessionId = uploadData.session_id;
+                    console.log('Got session ID:', sessionId);
+                    
+                    // Now generate the exam
+                    console.log('Generating exam...');
+                    const examResponse = await fetch(`${API_BASE_URL}/generate-exam`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: sessionId,
+                            difficulty: 'easy',
+                            num_questions: 10
+                        })
+                    });
+                    
+                    if (examResponse.ok) {
+                        const examData = await examResponse.json();
+                        console.log('Exam generated:', examData);
+                        
+                        // Display the actual exam
+                        displayExam(examData);
+                    } else {
+                        console.error('Failed to generate exam:', await examResponse.text());
+                        // Still show the exam section with test data
+                        showSection('exam-section');
+                    }
+                } else {
+                    console.error('Failed to upload PDF:', await uploadResponse.text());
+                    // Still show the exam section with test data
+                    showSection('exam-section');
+                }
+            } catch (error) {
+                console.error('Error in startExam:', error);
+                // Still show the exam section with test data
+                showSection('exam-section');
+            }
+        }
+
+        function displayExam(examData) {
+            console.log('Displaying exam with data:', examData);
+            
+            const container = document.getElementById('questions-container');
+            if (examData && examData.questions && examData.questions.length > 0) {
+                const question = examData.questions[0];
+                container.innerHTML = `
+                    <div class="question">
+                        <h3>Question 1: ${question.question}</h3>
+                        ${renderOptions(question)}
+                    </div>
+                `;
+            }
+            
+            // Show the exam section
+            showSection('exam-section');
+        }
+        
+        function renderOptions(question) {
+            if (question.question_type === 'multiple_choice' && question.options) {
+                return `
+                    <ul class="options">
+                        ${question.options.map((opt, i) => `
+                            <li class="option">${String.fromCharCode(65 + i)}. ${opt}</li>
+                        `).join('')}
+                    </ul>
+                `;
+            } else if (question.question_type === 'true_false') {
+                return `
+                    <ul class="options">
+                        <li class="option">True</li>
+                        <li class="option">False</li>
+                    </ul>
+                `;
+            } else {
+                return `<textarea class="short-answer" placeholder="Type your answer here..."></textarea>`;
+            }
+        }
+    </script>
+</body>
+</html>

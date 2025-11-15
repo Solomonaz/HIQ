@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug PDF Upload</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .section { padding: 20px; border: 1px solid #ccc; margin: 10px 0; }
+        .hidden { display: none !important; }
+        .active { background: #f0f0f0; }
+        button { padding: 10px; margin: 5px; }
+        .status { padding: 10px; background: #e0e0e0; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Debug PDF Upload System</h1>
+    
+    <div class="status" id="status">Status: Ready</div>
+    
+    <div class="section active" id="upload-section">
+        <h2>1. Upload Section</h2>
+        <input type="file" id="file-input" accept=".pdf">
+        <button onclick="testUpload()">Upload PDF</button>
+    </div>
+    
+    <div class="section hidden" id="pdf-info-section">
+        <h2>2. PDF Info Section</h2>
+        <p>Summary: <span id="pdf-summary"></span></p>
+        <p>Topics: <span id="topics-list"></span></p>
+        <button onclick="startExam()">Start Exam</button>
+    </div>
+    
+    <div class="section hidden" id="exam-section">
+        <h2>3. Exam Section</h2>
+        <p>Exam content would appear here</p>
+    </div>
+
+    <script>
+        function updateStatus(msg) {
+            console.log(msg);
+            document.getElementById('status').textContent = 'Status: ' + msg;
+        }
+        
+        async function testUpload() {
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select a file first');
+                return;
+            }
+            
+            updateStatus('Uploading PDF...');
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                updateStatus('Upload successful! Response: ' + JSON.stringify(data));
+                
+                // Display PDF info
+                document.getElementById('pdf-summary').textContent = data.summary || 'PDF processed successfully';
+                document.getElementById('topics-list').textContent = (data.topics && data.topics.length > 0) 
+                    ? data.topics.join(', ') 
+                    : 'General topics';
+                
+                // Switch sections
+                updateStatus('Switching to PDF info section...');
+                document.getElementById('upload-section').classList.remove('active');
+                document.getElementById('upload-section').classList.add('hidden');
+                document.getElementById('pdf-info-section').classList.remove('hidden');
+                document.getElementById('pdf-info-section').classList.add('active');
+                
+                updateStatus('Section switch complete. You should now see PDF info.');
+                
+            } catch (error) {
+                updateStatus('Error: ' + error.message);
+                alert('Upload failed: ' + error.message);
+            }
+        }
+        
+        function startExam() {
+            updateStatus('Starting exam (not implemented in debug)');
+            alert('Exam generation would happen here');
+        }
+        
+        // Test if sections exist
+        window.onload = function() {
+            const sections = ['upload-section', 'pdf-info-section', 'exam-section'];
+            sections.forEach(id => {
+                const elem = document.getElementById(id);
+                if (elem) {
+                    console.log(`✓ Section ${id} exists`);
+                } else {
+                    console.error(`✗ Section ${id} NOT FOUND`);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
